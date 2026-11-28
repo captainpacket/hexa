@@ -14,7 +14,13 @@ use std::path::Path;
 use std::process::Command;
 
 fn run(root: &Path, args: &[&str]) -> (i32, String) {
-    let out = Command::new(env!("CARGO_BIN_EXE_hexa")).args(args).current_dir(root).output().expect("run hexa");
+    // The person amending is named here: a CI container has no git user and no USER.
+    let out = Command::new(env!("CARGO_BIN_EXE_hexa"))
+        .args(args)
+        .current_dir(root)
+        .env("USER", "a-reviewer")
+        .output()
+        .expect("run hexa");
     (
         out.status.code().unwrap_or(-1),
         format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)),

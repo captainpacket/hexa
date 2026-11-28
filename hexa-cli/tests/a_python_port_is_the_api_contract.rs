@@ -199,8 +199,24 @@ fn a_very_long_chain_of_bases_is_refused_not_a_crash() {
 #[cfg(unix)]
 #[test]
 fn a_tree_that_cannot_be_walked_is_an_error() {
-    use std::os::unix::fs::PermissionsExt;
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+    use std::os::unix::process::CommandExt;
     let dir = tempfile::tempdir().unwrap();
+    // Root reads a mode-000 folder, so under root (a CI container) the case runs
+    // again as an unprivileged user. It is proven there, not skipped.
+    if std::fs::metadata(dir.path()).unwrap().uid() == 0 {
+        let out = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "a_tree_that_cannot_be_walked_is_an_error"])
+            .env("TMPDIR", "/tmp")
+            .current_dir("/")
+            .uid(65534)
+            .gid(65534)
+            .output()
+            .expect("run this test as an unprivileged user");
+        let said = String::from_utf8_lossy(&out.stdout);
+        assert!(out.status.success() && said.contains("1 passed"), "{said}{}", String::from_utf8_lossy(&out.stderr));
+        return;
+    }
     let locked = dir.path().join("volume");
     std::fs::create_dir(&locked).unwrap();
     std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o000)).unwrap();

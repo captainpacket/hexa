@@ -67,8 +67,10 @@ jobs:
       # 1.95's expanded default set — 140+ pre-existing style nits that were never real bugs.
       # The official rust image ships rustc and cargo, not the optional components. Adding it here
       # rather than swapping to a heavier image keeps the pull small; it is a few seconds.
-      - name: install clippy
-        run: rustup component add clippy
+      # rustfmt too: `spec tests` formats a generated file before sealing it, and a
+      # test proves that, so the job needs the formatter the minimal image lacks.
+      - name: install clippy and rustfmt
+        run: rustup component add clippy rustfmt
 
       - name: cargo clippy
         run: cargo clippy --workspace -- -D clippy::correctness -D clippy::suspicious
