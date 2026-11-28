@@ -1,6 +1,7 @@
 # ADR-2611221933: A Go `deny` entry names one package
 
-**Status:** Completed
+**Status:** Accepted
+> 2026-11-28 Accepted: Moved back from Completed 2026-11-28: it has scenarios with no sealed test
 > 2026-11-23 Amended (pre-PR review): §1 narrowed to standard-library paths. As first written it made every Go deny entry exact, so a module deny (`github.com/x/y`) stopped covering its subpackages, a check that loosened silently.
 > 2026-11-23 Completed: landed on main at ff257f6; gate `cargo test -p hexa-analysis --test adr_2611221933_spec` passed (hexa loop stage done)
 > 2026-11-23 Accepted: Accepted in craigjohnson's session: a bug fix under his rule (no new or changed functionality); he accepted the spec, and its sealed tests pass on main

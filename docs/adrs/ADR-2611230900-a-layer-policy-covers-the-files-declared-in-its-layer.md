@@ -1,6 +1,7 @@
 # ADR-2611230900: A layer's import policy covers the files declared in that layer
 
-**Status:** Completed
+**Status:** Accepted
+> 2026-11-28 Accepted: Moved back from Completed 2026-11-28: it has scenarios with no sealed test
 > 2026-11-23 Completed: landed on main at df9f5f9; gate `cargo test -p hexa-cli --test adr_2611230900_spec` passed (hexa loop stage done)
 > 2026-11-23 Accepted: Accepted in craigjohnson's session: he judged it a bug fix (three projects found mapped domain files silently unchecked); he accepted the spec, and its sealed tests pass on main
 **Date:** 2026-11-23

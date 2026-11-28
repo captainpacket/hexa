@@ -1,6 +1,7 @@
 # ADR-2611230850: `hexa init --scaffold` and `hexa scaffold` emit Python, as they emit Rust, Go and TypeScript
 
-**Status:** Completed
+**Status:** Accepted
+> 2026-11-28 Accepted: Moved back from Completed 2026-11-28: it has scenarios with no sealed test
 > 2026-11-23 Amended (pre-PR review): §1 adds the package's `__init__.py`. Without it hexa does not count the package as the project's own (ADR-2611211324 §2), so an import between two of its modules read as an outside import.
 > 2026-11-23 Completed: landed on main at fa33fce; gate `cargo test -p hexa-cli --test adr_2611230850_spec` passed (hexa loop stage done)
 > 2026-11-23 Accepted: Accepted in craigjohnson's session: Python brought up to what the other languages have, under his rule; he accepted the spec, and its sealed tests pass on main

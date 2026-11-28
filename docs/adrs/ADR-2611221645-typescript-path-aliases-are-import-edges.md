@@ -1,6 +1,7 @@
 # ADR-2611221645: TypeScript path aliases are import edges
 
-**Status:** Completed
+**Status:** Accepted
+> 2026-11-28 Accepted: Moved back from Completed 2026-11-28: it has scenarios with no sealed test
 > 2026-11-22 Completed: landed on main at f249f06; gate `cargo test -p hexa-cli --test adr_2611221645_spec --test adr_2611221645_spec_2` passed (hexa loop stage done)
 > 2026-11-22 Accepted: Accepted in craigjohnson's session: he accepted the spec (re-accepted after §5 and S26), chose the fix under his rule (real bug fixes only; architectural correctness first), and its sealed tests, red before the code, pass on main
 **Date:** 2026-11-22

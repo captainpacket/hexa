@@ -1,6 +1,7 @@
 # ADR-2611221935: A Python project is a test home for `spec draft` and `spec accept`
 
-**Status:** Completed
+**Status:** Accepted
+> 2026-11-28 Accepted: Moved back from Completed 2026-11-28: it has scenarios with no sealed test
 > 2026-11-23 Completed: landed on main at 23c20f1; gate `cargo test -p hexa-cli --test adr_2611221935_spec` passed (hexa loop stage done)
 > 2026-11-23 Accepted: Accepted in craigjohnson's session: a bug fix under his rule (no new or changed functionality); he accepted the spec, and its sealed tests pass on main
 **Date:** 2026-11-22

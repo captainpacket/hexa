@@ -1,6 +1,7 @@
 # ADR-2611230833: A passing Go test is counted once, with or without `-v`
 
-**Status:** Completed
+**Status:** Accepted
+> 2026-11-28 Accepted: Moved back from Completed 2026-11-28: it has scenarios with no sealed test
 > 2026-11-23 Amended (pre-PR review): §2 added: a `-v` run of one test with subtests counted each `--- PASS: TestX/sub` line as another test (ADR-2611191120 §2 says exactly one).
 > 2026-11-23 Completed: landed on main at 5b36dd2; gate `cargo test -p hexa-core --test adr_2611230833_spec` passed (hexa loop stage done)
 > 2026-11-23 Accepted: Accepted in craigjohnson's session: a bug fix under his rule (no architectural change); he accepted the spec, and its sealed tests pass on main

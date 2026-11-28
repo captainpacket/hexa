@@ -1,6 +1,7 @@
 # ADR-2611230830: A `--ci` check that checked nothing does not pass
 
-**Status:** Completed
+**Status:** Accepted
+> 2026-11-28 Accepted: Moved back from Completed 2026-11-28: it has scenarios with no sealed test
 > 2026-11-23 Completed: landed on main at 18392dd; gate `cargo test -p hexa-cli --test adr_2611230830_spec` passed (hexa loop stage done)
 > 2026-11-23 Accepted: Accepted in craigjohnson's session: a bug fix under his rule (no architectural change); he accepted the spec, and its sealed tests pass on main
 **Date:** 2026-11-23

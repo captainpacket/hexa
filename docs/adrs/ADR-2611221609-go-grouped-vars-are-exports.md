@@ -1,6 +1,7 @@
 # ADR-2611221609: Go's grouped vars are exports
 
-**Status:** Completed
+**Status:** Accepted
+> 2026-11-28 Accepted: Moved back from Completed 2026-11-28: it has scenarios with no sealed test
 > 2026-11-22 Completed: landed on main at 607833c; gate `cargo test -p hexa-analysis --test adr_2611221609_spec_2` passed (hexa loop stage done)
 > 2026-11-22 Accepted: Accepted in craigjohnson's session: he accepted the spec, chose the fix under his rule (no hexa core behaviour change except real bug fixes and new languages; architectural correctness first), and its sealed tests, red before the code, pass on main.
 **Date:** 2026-11-22

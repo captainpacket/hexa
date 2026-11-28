@@ -1,6 +1,7 @@
 # ADR-2611230811: The default domain policy denies Python's I/O, as it does the others'
 
-**Status:** Completed
+**Status:** Accepted
+> 2026-11-28 Accepted: Moved back from Completed 2026-11-28: it has scenarios with no sealed test
 > 2026-11-23 Completed: landed on main at 91da205; gate `cargo test -p hexa-analysis --test adr_2611230811_spec` passed (hexa loop stage done)
 > 2026-11-23 Accepted: Accepted in craigjohnson's session: Python brought up to what the other languages have, under his rule; he accepted the spec, and its sealed tests pass on main
 **Date:** 2026-11-23

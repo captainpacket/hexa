@@ -1,6 +1,7 @@
 # ADR-2611221936: The Stop hook's counter is session state, kept out of git
 
-**Status:** Completed
+**Status:** Accepted
+> 2026-11-28 Accepted: Moved back from Completed 2026-11-28: it has scenarios with no sealed test
 > 2026-11-22 Completed: landed on main at ddb17c4; gate `cargo test -p hexa-cli --test adr_2611221936_spec` passed (hexa loop stage done)
 > 2026-11-22 Accepted: Accepted in craigjohnson's session: a bug fix under his rule (no new or changed functionality); he accepted the spec, and its sealed tests pass on main
 **Date:** 2026-11-22

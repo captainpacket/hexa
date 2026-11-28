@@ -1,6 +1,7 @@
 # ADR-2611221705: A layer key that matches no graded file is an error
 
-**Status:** Completed
+**Status:** Accepted
+> 2026-11-28 Accepted: Moved back from Completed 2026-11-28: it has scenarios with no sealed test
 > 2026-11-22 Completed: landed on main at 687bc6a; gate `cargo test -p hexa-analysis --test adr_2611221705_spec` passed (hexa loop stage done)
 > 2026-11-22 Accepted: Accepted in craigjohnson's session: a bug fix under his rule (no new or changed functionality), reported by a TypeScript user; he accepted the spec (re-accepted after corrections), and its sealed tests pass on main
 **Date:** 2026-11-22
