@@ -534,11 +534,20 @@ pub async fn draft(adr: &str, model: Option<&str>, force: bool) -> anyhow::Resul
             anyhow::bail!("{} already has a draft; --force replaces it", a.id);
         }
     }
-    // The project is judged before the machine: a spec drafted in a project
-    // with no test home could never be sealed, whatever model is reachable.
-    require_a_rust_project(&root, &a.id, "`hexa spec draft`")?;
     let model = model_for(model, "t2.5")?;
-    require_a_completion_path(&root, "`hexa spec draft`", &model)?;
+    // Two free checks before the paid call, and both are always made: one says
+    // what the machine lacks (and prints its guide), the other what the project
+    // lacks. A spec drafted with no test home could never be sealed. Reporting
+    // only one sent a person to fix it and meet the other.
+    let machine = require_a_completion_path(&root, "`hexa spec draft`", &model);
+    let project = require_a_rust_project(&root, &a.id, "`hexa spec draft`");
+    match (machine, project) {
+        (Err(m), Err(p)) => anyhow::bail!("{m:#}\n{p:#}"),
+        (m, p) => {
+            m?;
+            p?;
+        }
+    }
     println!("{} {} from the ADR and its ports, on {}", "\u{2b21} spec draft".cyan().bold(), a.id, model);
     let d = hexa_exec::draft_spec(&model, &root, &a.id).await.map_err(|e| anyhow::anyhow!(e))?;
     for g in &d.given {
