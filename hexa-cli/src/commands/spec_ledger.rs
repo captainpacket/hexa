@@ -1640,6 +1640,9 @@ fn anchor_commit(root: &Path, file: &str) -> Option<String> {
     String::from_utf8_lossy(&adds.stdout).lines().last().map(str::to_string)
 }
 
+/// One unrecorded step of a chain: (commit, from hash, to hash, old bytes, new bytes).
+type Hop = (String, String, String, Vec<u8>, Vec<u8>);
+
 /// `hexa spec amend <ADR> --file <f> --reason <why> --at <commit>…`: record steps
 /// of a sealed file's chain that went unrecorded (every move of a seal is an
 /// amendment, ADR-2611081151 §1, and a hexa verb or a test edited before it was
@@ -1705,7 +1708,7 @@ pub fn amend_history(adr: &str, reason: &str, file: Option<&str>, at: &[String],
         earlier = sha;
     }
     // Only the steps that change the file are steps.
-    let mut hops: Vec<(String, String, String, Vec<u8>, Vec<u8>)> = Vec::new(); // (commit, from, to, old, new)
+    let mut hops: Vec<Hop> = Vec::new();
     let (mut cur, mut cur_bytes) = (anchor.clone(), anchor_bytes);
     for (sha, h, bytes) in &steps {
         if *h != cur {
