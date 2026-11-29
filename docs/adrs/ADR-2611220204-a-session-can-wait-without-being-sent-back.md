@@ -49,7 +49,7 @@ What `hexa-cli/src/commands/hook/mod.rs` (`stop_until_finished`) does:
 
 ## Implementation
 
-**Gate:** `cargo test -p hexa-cli --test adr_2611220204_spec`
+This decision was rejected and its code and sealed tests were removed (see the status above), so the test its gate named no longer exists. The gate below replaces it (2026-11-28).
 
 | Phase | Work | Decisions |
 |---|---|---|
@@ -60,6 +60,10 @@ What `hexa-cli/src/commands/hook/mod.rs` (`stop_until_finished`) does:
 | 5 | `stop-blocks.json` ignored | 6 |
 
 Each test runs against a temporary git repository, with `hexa hook stop` fed a Stop payload on stdin. Every phase ends with `cargo test --workspace` and `hexa analyze .`.
+
+## Gate (uncounted)
+
+The rejected decision's sealed test stays removed: `test ! -e hexa-cli/tests/adr_2611220204_spec.rs`
 
 ## References
 
