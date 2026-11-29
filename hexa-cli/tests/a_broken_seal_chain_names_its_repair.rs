@@ -142,8 +142,6 @@ fn an_edited_sealed_test_is_not_offered_the_history_repair() {
     let d = tempfile::tempdir().unwrap();
     let r = d.path();
     // A seal whose chain holds: sealed at the only committed version.
-    let (src, _, _) = sealed_after_an_edit();
-    drop(src);
     let f = id();
     for sub in ["docs/adrs", "docs/specs", "tests"] {
         std::fs::create_dir_all(r.join(sub)).unwrap();
@@ -176,4 +174,54 @@ fn an_edited_sealed_test_is_not_offered_the_history_repair() {
     std::fs::write(r.join(F), version(9)).unwrap();
     let (_, out) = run(r, &["spec", "verify", &f]);
     assert!(out.contains("changed since sealing") && !out.contains("--at"), "{out}");
+}
+
+/// The record is moved by hand after sealing, to a weakened test that is already
+/// committed. That is what "seal rewritten" exists to catch: no repair is offered.
+fn rewrite_record(r: &Path, f: &str, to: &str) {
+    let path = r.join("docs/specs").join(format!("{f}.json"));
+    let text = std::fs::read_to_string(&path).unwrap();
+    let mut v: serde_json::Value = serde_json::from_str(&text).unwrap();
+    v["sealed"][F] = serde_json::Value::String(to.to_string());
+    std::fs::write(&path, serde_json::to_string_pretty(&v).unwrap()).unwrap();
+}
+fn sha(bytes: &str) -> String {
+    use std::io::Write;
+    let mut c = Command::new("sha256sum").stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).spawn().unwrap();
+    c.stdin.take().unwrap().write_all(bytes.as_bytes()).unwrap();
+    String::from_utf8_lossy(&c.wait_with_output().unwrap().stdout).split_whitespace().next().unwrap().to_string()
+}
+
+#[test]
+fn a_record_moved_after_sealing_is_not_offered_the_repair() {
+    for amend_first in [false, true] {
+        let (d, _, _) = sealed_after_an_edit();
+        let r = d.path();
+        let f = id();
+        if amend_first {
+            // Even a properly amended file: a later hand move is not repairable.
+            std::fs::write(r.join(F), version(3)).unwrap();
+            let args = ["spec", "amend", &f, "--file", F, "--reason", "later"];
+            let (_, shown) = run(r, &args);
+            let digest = shown.split("--confirm ").nth(1).and_then(|t| t.split_whitespace().next()).unwrap().to_string();
+            let mut confirm = args.to_vec();
+            confirm.extend(["--confirm", digest.as_str()]);
+            assert_eq!(run(r, &confirm).0, 0);
+            git(r, &["add", "-A"]);
+            git(r, &["commit", "-qm", "v3, amended"]);
+        }
+        let weak = version(7);
+        std::fs::write(r.join(F), &weak).unwrap();
+        git(r, &["add", "-A"]);
+        git(r, &["commit", "-qm", "weaken the test"]);
+        rewrite_record(r, &f, &sha(&weak));
+        git(r, &["add", "-A"]);
+        git(r, &["commit", "-qm", "move the record"]);
+        let (code, out) = run(r, &["spec", "verify", &f]);
+        assert_ne!(code, 0);
+        assert!(out.contains("seal rewritten") || out.contains("does not continue the chain"), "{out}");
+        assert!(!out.contains("--at"), "amend_first={amend_first}: no repair is offered for a moved record:\n{out}");
+        let (_, plain) = run(r, &["spec", "amend", &f, "--file", F, "--reason", "x"]);
+        assert!(plain.contains("nothing to amend") && !plain.contains("--at"), "amend_first={amend_first}:\n{plain}");
+    }
 }

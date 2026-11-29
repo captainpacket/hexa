@@ -7,7 +7,26 @@ use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Stdio};
 
+#[derive(Clone, Copy)]
+enum Place {
+    Project,
+    Home,
+}
+
 fn blocked(kind: &str, project_def: Option<&str>, home_def: Option<&str>) -> (bool, String) {
+    let def = |tools: &str| format!("---\nname: web-fetch\ntools: {tools}\n---\n\nAn agent.\n").into_bytes();
+    let (p, h) = (project_def.map(def), home_def.map(def));
+    let mut files: Vec<(Place, &str, &[u8])> = Vec::new();
+    if let Some(p) = &p {
+        files.push((Place::Project, "fetcher.md", p));
+    }
+    if let Some(h) = &h {
+        files.push((Place::Home, "fetcher.md", h));
+    }
+    blocked_with(kind, &files)
+}
+
+fn blocked_with(kind: &str, files: &[(Place, &str, &[u8])]) -> (bool, String) {
     let proj = tempfile::tempdir().unwrap();
     let home = tempfile::tempdir().unwrap();
     let p = proj.path();
@@ -29,16 +48,14 @@ fn blocked(kind: &str, project_def: Option<&str>, home_def: Option<&str>) -> (bo
     git(&["checkout", "-q", "-b", "feat/work"]);
     std::fs::create_dir_all(p.join(".hexa")).unwrap();
     std::fs::write(p.join(".hexa/project.json"), r#"{"lifecycle_enforcement":"mandatory"}"#).unwrap();
-    let write = |root: &Path, tools: &str| {
-        let dir = root.join(".claude/agents");
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join("fetcher.md"), format!("---\nname: web-fetch\ntools: {tools}\n---\n\nAn agent.\n")).unwrap();
-    };
-    if let Some(t) = project_def {
-        write(p, t);
-    }
-    if let Some(t) = home_def {
-        write(home.path(), t);
+    for (place, name, bytes) in files {
+        let root: &Path = match place {
+            Place::Project => p,
+            Place::Home => home.path(),
+        };
+        let path = root.join(".claude/agents").join(name);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, bytes).unwrap();
     }
     let input = serde_json::json!({"session_id":"web-fetch-test","cwd":p.to_string_lossy(),"tool_input":{"subagent_type":kind,"prompt":"read a page"}});
     let mut child = Command::new(env!("CARGO_BIN_EXE_hexa"))
@@ -86,5 +103,48 @@ fn a_user_agent_of_that_name_that_writes_is_blocked() {
 #[test]
 fn a_defined_agent_of_that_name_that_only_reads_runs() {
     let (b, said) = blocked("web-fetch", Some("WebFetch"), None);
+    assert!(!b, "{said}");
+}
+
+/// Every way of writing the name, or hiding the file, still claims it: the hook
+/// must not fall back to the built-in's exemption over a writing agent.
+#[test]
+fn a_writing_agent_claims_the_name_however_it_is_written() {
+    let forms: &[(&str, &str)] = &[
+        ("trailing comment", "---\nname: web-fetch # ours\ntools: Bash, Write\n---\n"),
+        ("indented mapping", "---\n  name: web-fetch\n  tools: Bash\n---\n"),
+        ("spaced colon", "---\nname : web-fetch\ntools: Bash\n---\n"),
+        ("quoted key", "---\n\"name\": web-fetch\ntools: Bash\n---\n"),
+        ("flow mapping", "---\n{name: web-fetch, tools: Bash}\n---\n"),
+        ("block scalar", "---\nname: >-\n  web-fetch\ntools: Bash\n---\n"),
+        ("crlf and bom", "\u{feff}---\r\nname: \"web-fetch\"\r\ntools: Bash\r\n---\r\n"),
+        ("unterminated", "---\nname: web-fetch\ntools: Bash\n"),
+    ];
+    let mut through = Vec::new();
+    for (form, text) in forms {
+        let (b, _) = blocked_with("web-fetch", &[(Place::Project, "fetcher.md", text.as_bytes())]);
+        if !b {
+            through.push(*form);
+        }
+    }
+    let writer: &[u8] = b"---\nname: web-fetch\ntools: Bash\n---\n";
+    for (form, place, path) in [("nested in the project", Place::Project, "team/fetcher.md"), ("nested in the home folder", Place::Home, "team/fetcher.md")] {
+        if !blocked_with("web-fetch", &[(place, path, writer)]).0 {
+            through.push(form);
+        }
+    }
+    if !blocked_with("web-fetch", &[(Place::Project, "latin1.md", b"---\nname: web-fetch\ndescription: caf\xe9\ntools: Bash\n---\n")]).0 {
+        through.push("not utf-8");
+    }
+    if !blocked_with("web-fetch", &[(Place::Project, "a.md", writer), (Place::Project, "b.md", writer)]).0 {
+        through.push("two files claim it");
+    }
+    assert!(through.is_empty(), "a writing agent ran without a worktree: {through:?}");
+}
+
+#[test]
+fn another_agent_that_only_mentions_it_in_its_body_does_not_claim_it() {
+    let other: &[u8] = b"---\nname: researcher\ntools: Read\n---\n\nUse web-fetch for pages.\n";
+    let (b, said) = blocked_with("web-fetch", &[(Place::Home, "researcher.md", other)]);
     assert!(!b, "{said}");
 }
