@@ -895,6 +895,68 @@ fn record_generated(spec: &mut Spec, refs: &BTreeMap<String, String>, red: &str,
     spec.sealed.remove(file);
 }
 
+/// The command that records a step of a sealed file's chain that went
+/// unrecorded, named wherever such a chain is reported.
+fn repair_hint(id: &str, file: &str) -> String {
+    format!("if the file changed between its first commit and sealing, record each such step: `hexa spec amend {id} --file {file} --reason \"<why>\" --at <commit>` (one --at per commit that changed it, oldest first; it shows the diffs and a person confirms)")
+}
+
+/// Whether `--at` can repair `file`'s chain, and should be offered. It records
+/// only steps before the file's first amendment, so the break must be there.
+/// And the record must not have been moved by hand: every value the spec's
+/// committed versions held for it is where those steps must arrive, or where a
+/// recorded amendment went. A record moved otherwise is what "seal rewritten"
+/// exists to catch, and is not offered a way to be written up.
+fn repairable(root: &Path, id: &str, raw: &Value, file: &str, verdict: &hexa_core::ports::spec::SealVerdict) -> bool {
+    use hexa_core::ports::spec::SealVerdict;
+    let amendments = amendment_chain(raw);
+    let first = amendments.iter().position(|a| a.file == file);
+    let at_the_start = match verdict {
+        SealVerdict::Rewritten => first.is_none(),
+        SealVerdict::BrokenChain(i) => first == Some(*i),
+        _ => false,
+    };
+    let sealed_in = |v: &Value| v.get("sealed").and_then(|s| s.get(file)).and_then(Value::as_str).map(str::to_string);
+    let Some(target) = first.map(|i| amendments[i].from.clone()).or_else(|| sealed_in(raw)) else { return false };
+    let reached: Vec<&str> = std::iter::once(target.as_str())
+        .chain(amendments.iter().filter(|a| a.file == file).map(|a| a.to.as_str()))
+        .collect();
+    let spec = format!("{SPECS}/{id}.json");
+    let git = |args: &[&str]| {
+        let out = std::process::Command::new("git").args(args).current_dir(root).output().ok()?;
+        out.status.success().then(|| String::from_utf8_lossy(&out.stdout).to_string())
+    };
+    let Some(commits) = git(&["log", "--format=%H", "--", &spec]) else { return false };
+    at_the_start
+        && commits.lines().all(|c| {
+            // A commit that removed the spec holds no record.
+            let Some(text) = git(&["show", &format!("{c}:./{spec}")]) else { return true };
+            let held = serde_json::from_str::<Value>(&text).ok().and_then(|v| sealed_in(&v));
+            held.is_none_or(|h| reached.contains(&h.as_str()))
+        })
+}
+
+/// The repair, as the end of a report line, where it is offered at all.
+fn offered(root: &Path, id: &str, raw: &Value, file: &str, verdict: &hexa_core::ports::spec::SealVerdict) -> String {
+    if repairable(root, id, raw, file, verdict) { format!("; {}", repair_hint(id, file)) } else { String::new() }
+}
+
+/// For a file that matches its seal: what to add when its chain still does not
+/// hold, so "nothing to amend" is not the last word. Empty when it holds.
+fn broken_chain_note(root: &Path, id: &str, spec_text: &str, file: &str) -> String {
+    use hexa_core::ports::spec::{judge_seal, SealVerdict};
+    let raw: Value = serde_json::from_str(spec_text).unwrap_or(Value::Null);
+    let recorded = raw.get("sealed").and_then(|s| s.get(file)).and_then(Value::as_str);
+    let current = std::fs::read(root.join(file)).ok().map(|b| sha256_hex(&b));
+    let anchor = seal_anchor(root, file);
+    match judge_seal(file, anchor.as_deref(), &amendment_chain(&raw), recorded, current.as_deref()) {
+        v @ (SealVerdict::Rewritten | SealVerdict::BrokenChain(_)) if repairable(root, id, &raw, file, &v) => {
+            format!(". But `spec verify` reports {file}'s chain broken; {}", repair_hint(id, file))
+        }
+        _ => String::new(),
+    }
+}
+
 /// `hexa spec seal <ADR>` — hash every test file the scenarios name (§6).
 /// `hexa spec seal`: seal, then name any sealed file no commit holds. Such a
 /// seal is made (the hash is recorded) but history cannot anchor it, so `spec
@@ -920,12 +982,16 @@ pub fn seal_verb(adr: &str) -> anyhow::Result<()> {
         for (f, recorded) in &spec.sealed {
             let Some(anchor) = seal_anchor(&root, f) else { continue };
             let current = std::fs::read(root.join(f)).ok().map(|b| sha256_hex(&b));
-            if matches!(judge_seal(f, Some(&anchor), &amendments, Some(recorded), current.as_deref()), SealVerdict::Rewritten | SealVerdict::BrokenChain(_)) {
+            let verdict = judge_seal(f, Some(&anchor), &amendments, Some(recorded), current.as_deref());
+            if matches!(verdict, SealVerdict::Rewritten | SealVerdict::BrokenChain(_)) {
                 println!(
                     "  {} {f} was edited since it was first committed (at {}…), and no amendment records that: `hexa spec verify` will report this seal's chain broken. A test generated by `hexa spec tests` is sealed as first committed; commit a hand-written one at its final text in one commit before sealing",
                     "!".yellow(),
                     &anchor[..anchor.len().min(12)]
                 );
+                if repairable(&root, &a.id, &raw, f, &verdict) {
+                    println!("    {}", repair_hint(&a.id, f));
+                }
             }
         }
     }
@@ -1430,14 +1496,21 @@ fn report_seals(root: &Path, id: &str, raw: &Value, also: &[String], ci: bool) -
             SealVerdict::Gone => (format!("seal broken: {f} is gone"), true),
             SealVerdict::Rewritten => (
                 format!(
-                    "seal rewritten: {f}'s recorded hash moved without an amendment; history anchors it at {}…, the record says {}…",
+                    "seal rewritten: {f}'s recorded hash moved without an amendment; history anchors it at {}…, the record says {}…{}",
                     anchor.as_deref().unwrap_or("?").chars().take(12).collect::<String>(),
-                    recorded.chars().take(12).collect::<String>()
+                    recorded.chars().take(12).collect::<String>(),
+                    offered(root, id, raw, f, &SealVerdict::Rewritten)
                 ),
                 true,
             ),
             SealVerdict::BrokenChain(i) => {
-                (format!("seal broken: amendment {i} of {f} does not continue the chain from the anchored hash"), true)
+                (
+                    format!(
+                        "seal broken: amendment {i} of {f} does not continue the chain from the anchored hash{}",
+                        offered(root, id, raw, f, &SealVerdict::BrokenChain(i))
+                    ),
+                    true,
+                )
             }
             // No anchor never hides an edit: the file is still held to its
             // record, the check this replaces (ADR-2610221540 §6).
@@ -1826,12 +1899,15 @@ pub fn amend(
                 anyhow::bail!("{id}: {f} is not a sealed file of this spec (sealed: {})", all.join(", "));
             }
             if !differing.iter().any(|d| d.0 == f) {
-                anyhow::bail!("{id}: nothing to amend: {f} matches its seal");
+                anyhow::bail!("{id}: nothing to amend: {f} matches its seal{}", broken_chain_note(&root, id, &text, f));
             }
             f.to_string()
         }
         None => match differing.as_slice() {
-            [] => anyhow::bail!("{id}: nothing to amend: every sealed file matches its seal"),
+            [] => anyhow::bail!(
+                "{id}: nothing to amend: every sealed file matches its seal{}",
+                spec.sealed.keys().map(|f| broken_chain_note(&root, id, &text, f)).collect::<String>()
+            ),
             [(f, _)] => f.clone(),
             many => {
                 let names: Vec<&str> = many.iter().map(|d| d.0.as_str()).collect();

@@ -178,6 +178,51 @@ fn is_read_only_agent(kind: &str) -> bool {
     READ_ONLY_AGENTS.iter().any(|t| kind.eq_ignore_ascii_case(t))
 }
 
+/// Claude Code's built-in page fetcher. It has no definition file; one that
+/// claims the name replaces it, so it is exempt only while nothing does.
+const BUILTIN_FETCHER: &str = "web-fetch";
+
+/// Whether any definition file in the project or the home folder may claim
+/// `kind`. This guards an exemption, so it doubts: every `.md` file under
+/// `.claude/agents`, at any depth, whose frontmatter mentions the name counts,
+/// however the YAML writes it, and so does anything that cannot be read.
+fn is_defined(kind: &str, project_dir: &Path, home: Option<&Path>) -> bool {
+    std::iter::once(project_dir).chain(home).any(|d| folder_may_claim(&d.join(".claude/agents"), kind, 0))
+}
+
+fn folder_may_claim(dir: &Path, kind: &str, depth: usize) -> bool {
+    let entries = match std::fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(e) => return e.kind() != std::io::ErrorKind::NotFound,
+    };
+    // A link cycle ends here, as a doubt.
+    if depth > 8 {
+        return true;
+    }
+    entries.into_iter().any(|entry| {
+        let Ok(path) = entry.map(|e| e.path()) else { return true };
+        if path.is_dir() {
+            return folder_may_claim(&path, kind, depth + 1);
+        }
+        if path.extension().and_then(|e| e.to_str()) != Some("md") {
+            return false;
+        }
+        match std::fs::read(&path) {
+            Ok(bytes) => header_mentions(&String::from_utf8_lossy(&bytes), kind),
+            Err(_) => true,
+        }
+    })
+}
+
+/// Whether the frontmatter, closed or not, mentions `kind`. The body does not count.
+fn header_mentions(text: &str, kind: &str) -> bool {
+    let mut lines = text.trim_start_matches('\u{feff}').lines().skip_while(|l| l.trim().is_empty());
+    if lines.next().map(str::trim) != Some("---") {
+        return false;
+    }
+    lines.take_while(|l| l.trim() != "---").any(|l| l.contains(kind))
+}
+
 /// Tools that only read (ADR-2611221646 §5). A definition is read-only when
 /// its `tools` names nothing else: `*`, any other tool, or one hexa does not
 /// know is assumed to write.
@@ -192,6 +237,9 @@ fn agent_is_read_only(kind: &str, project_dir: &Path) -> bool {
         return true;
     }
     let home = std::env::var_os("HOME").map(PathBuf::from);
+    if kind == BUILTIN_FETCHER && !is_defined(kind, project_dir, home.as_deref()) {
+        return true;
+    }
     definition_grants_only_reads(kind, project_dir, home.as_deref())
 }
 

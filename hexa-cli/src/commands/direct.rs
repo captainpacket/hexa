@@ -590,6 +590,13 @@ async fn gate(
     let mode = if dry_run { "dry-run" } else if remote.is_some() { "remote" } else { "local" };
     let mut base = json!({ "ok": false, "mode": mode, "expect": expect.as_str(), "files": files, "branch": branch });
 
+    // A blank message is a mistake (a shell variable that expanded to nothing),
+    // and a commit is not easily taken back: refuse before anything runs.
+    if message.trim().is_empty() {
+        let f = GateFailure::new("refused", "the commit message is blank: -m needs text", "give the message with -m, then run the same command", Some("-m"), false);
+        return gate_failed(base, *f, uncounted, false);
+    }
+
     // Paths are given from where you stand; the gate runs and commits from the repository root.
     let cwd = std::env::current_dir()?;
     let mut rel: Vec<String> = Vec::new();
