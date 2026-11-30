@@ -1,6 +1,7 @@
 # ADR-2611271700: `hexa init --scaffold` and `hexa scaffold` emit JavaScript, as they emit Rust, Go, TypeScript and Python
 
-**Status:** Proposed
+**Status:** Accepted
+> 2026-11-30 Accepted: Built: every scenario of its accepted spec has a sealed test, and spec verify passes; accepted by Craig
 **Date:** 2026-11-27
 **Drivers:** ADR-2611270420 brought JavaScript to the standard of the other languages in `hexa analyze` and `hexa graph` and left its scaffold undecided: "a JavaScript scaffold … is not decided here." Projects in JavaScript build the ports, use cases and adapters layout by hand, where a Rust, Go, TypeScript or Python project gets a runnable, A+-graded skeleton from one command. This ADR is that separate decision, on the pattern ADR-2611230850 set for Python. Craig's direction (2026-11-27): it is a new language on the existing pattern and changes neither the core behaviour nor the architecture.
 **Supersedes:** none. Decides what ADR-2611270420 §8 named as out of scope.

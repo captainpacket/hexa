@@ -1,11 +1,12 @@
 ---
 id: ADR-2611261303
-status: proposed
+status: accepted
 date: 2026-11-26
 ---
 # ADR-2611261303: A Python port declares the API contract
 
-**Status:** Proposed
+**Status:** Accepted
+> 2026-11-30 Accepted: Built: every scenario of its accepted spec has a sealed test, and spec verify passes; accepted by Craig
 **Date:** 2026-11-26
 **Built:** all five decisions, 2026-11-26, 3eaa6ed (36 sealed scenarios)
 **Drivers:** hexa reads Python (ADR-2611211324), and a Python project that tags its driving port with `@hexa:api` is told it has no tagged operations. The tags are ignored without a word about why: the parser returns nothing for Python.

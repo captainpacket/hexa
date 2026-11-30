@@ -1,6 +1,7 @@
 # ADR-2611270420: hexa grades JavaScript as it grades TypeScript
 
-**Status:** Proposed
+**Status:** Accepted
+> 2026-11-30 Accepted: Built: every scenario of its accepted spec has a sealed test, and spec verify passes; accepted by Craig
 **Date:** 2026-11-27
 **Drivers:** a TypeScript project's report that `hexa analyze` passes JavaScript it never grades (forward-snow, hexa 26.11.19), and Craig's rule that Rust, Go, Python and JavaScript are held to one standard. A scratch project reproduces it: a `domain/` file imports an adapter and `fs` in four spellings, `.ts`, `.js` with ES `import`, `.js` with `require`, and `.mjs`. Only the `.ts` file counts in the grade (`Analysed 2 files`, `coverage 2/2`, one violation, grade B 89). The import scan before it warns about the `.js` ES import and does not see `.mjs` or the `require`; neither reaches the grade.
 **Supersedes:** none. It extends how `hexa analyze` reads source files, on the ground ADR-2611211324 did for Python.

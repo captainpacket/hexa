@@ -1,6 +1,7 @@
 # ADR-2611251652: A scenario's test binding is anchored in history, as its seal is
 
-**Status:** Proposed
+**Status:** Accepted
+> 2026-11-30 Accepted: Built: every scenario of its accepted spec has a sealed test, and spec verify passes; accepted by Craig
 **Date:** 2026-11-25
 **Drivers:** A sealed test that is renamed and weakened by hand passes `hexa spec verify --ci` and `--prove --ci`. Reproduced in a throwaway repository: `ci/t.sh` checked that the file `answer` holds `42`; it was moved to `ci/t3.sh`, weakened to check only that the file exists, and the spec's test refs and `sealed` entry were rewritten by hand. With `answer` holding `7`, both commands exit 0 and the spec carries no amendment. The same edit in place fails with "seal rewritten".
 **Supersedes:** none. Closes a hole in ADR-2611081151 §1, which decided that every move of a seal is recorded.

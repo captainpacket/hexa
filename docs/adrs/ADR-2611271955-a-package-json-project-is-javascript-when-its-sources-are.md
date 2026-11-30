@@ -1,6 +1,7 @@
 # ADR-2611271955: a `package.json` project is JavaScript when its sources are
 
-**Status:** Proposed
+**Status:** Accepted
+> 2026-11-30 Accepted: Built: every scenario of its accepted spec has a sealed test, and spec verify passes; accepted by Craig
 **Date:** 2026-11-27
 **Drivers:** ADR-2611271700 left one thing undecided (§7): `hexa analyze` names a `package.json` project `typescript` whether its sources are TypeScript or JavaScript. A project scaffolded with `hexa init --scaffold --lang js` is told, by the first command it runs, that it is a TypeScript project. Four surfaces say so: the `language:` line of `hexa analyze`, the `type:` line of `hexa doctor`, the `Language:` line of the session-start fingerprint (two code paths), and the inventory table's language column. Craig, 2026-11-27: "we can do that."
 **Supersedes:** none. Decides what ADR-2611271700 §7 named as undecided.

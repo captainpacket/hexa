@@ -1,6 +1,7 @@
 # ADR-2611251938: Python is graded where a project says it is Python, and a name its module uses is not dead
 
-**Status:** Proposed
+**Status:** Accepted
+> 2026-11-30 Accepted: Built: every scenario of its accepted spec has a sealed test, and spec verify passes; accepted by Craig
 **Date:** 2026-11-25
 **Built:** both decisions, 2026-11-26, 07db8ed (17 sealed scenarios)
 **Drivers:** Two projects that are not Python projects fail their grade on the build that adds Python. One, in Rust and TypeScript with 80 helper scripts and no Python manifest, grades A+ 100 on the released hexa and F 20 on this one: 444 dead exports, all Python, 442 of them names used again in their own file, and 71 scripts in no layer. A second, in Rust with 24 scripts and no Python manifest, falls from A+ to B in the same way. Nothing told either that Python had started to count.
